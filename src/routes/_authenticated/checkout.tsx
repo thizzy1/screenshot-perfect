@@ -1,9 +1,10 @@
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router';
 import { useQuery } from '@tanstack/react-query';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useServerFn } from '@tanstack/react-start';
 import { toast } from 'sonner';
 import { useCart } from '@/lib/cart';
+import { trackBeginCheckout } from '@/lib/analytics';
 import { useAuth } from '@/hooks/useAuth';
 import { supabase } from '@/integrations/supabase/client';
 import { checkoutSchema, shippingFees } from '@/lib/commerce';
@@ -35,6 +36,12 @@ function Checkout() {
  const isAdmin = hasRole('admin');
  const isBanned = user ? isUserBanned(profile) : false;
  const storeCount = new Set(cart.items.map(i=>i.storeName)).size;
+ const checkoutTrackedRef = useRef(false);
+ useEffect(() => {
+   if (checkoutTrackedRef.current || !cart.items.length || isAdmin || isBanned) return;
+   checkoutTrackedRef.current = true;
+   trackBeginCheckout(cart.subtotal, cart.count);
+ }, [cart.items.length, cart.subtotal, cart.count, isAdmin, isBanned]);
  if (!cart.items.length) return <div className="px-4 py-20 text-center"><h1 className="text-4xl font-bold">Your cart is empty</h1><Button asChild className="mt-6"><Link to="/shop">Shop now</Link></Button></div>;
  if (isAdmin || isBanned) {
    return <div className="mx-auto max-w-xl px-4 py-20 text-center"><h1 className="text-4xl font-bold">Checkout blocked</h1><p className="mt-4 text-muted-foreground">{isAdmin ? 'Admin toko resmi tidak dapat melakukan pembelian atau checkout sendiri.' : bannedReason({ status: 'banned' })}</p><div className="mt-6 flex justify-center gap-3"><Button asChild variant="outline"><Link to={isAdmin ? '/seller' : '/account'}>{isAdmin ? 'Manage store' : 'My account'}</Link></Button></div></div>;

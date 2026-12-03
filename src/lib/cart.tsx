@@ -1,4 +1,5 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
+import { trackAddToCart } from "@/lib/analytics";
 
 export type CartItem = {
   variantId: string;
@@ -28,7 +29,20 @@ type CartCtx = {
 const Ctx = createContext<CartCtx | null>(null);
 const KEY = "seaport-cart-v1";
 
-export function addToCart(items: CartItem[], item: Omit<CartItem, "quantity">, qty = 1): CartItem[] {
+export function addToCart(
+  items: CartItem[],
+  item: Omit<CartItem, "quantity">,
+  qty = 1,
+  track = true,
+): CartItem[] {
+  if (track) {
+    trackAddToCart({
+      id: item.productId,
+      name: item.name,
+      price: item.price,
+      quantity: Math.max(1, Math.min(qty, item.maxStock)),
+    });
+  }
   const existing = items.find((i) => i.variantId === item.variantId);
   if (existing) {
     return items.map((i) =>
@@ -64,7 +78,15 @@ export function CartProvider({ children }: { children: ReactNode }) {
       subtotal: items.reduce((s, i) => s + i.quantity * i.price, 0),
       open,
       setOpen,
-      add: (item, qty = 1) => setItems((cur) => addToCart(cur, item, qty)),
+      add: (item, qty = 1) => {
+        trackAddToCart({
+          id: item.productId,
+          name: item.name,
+          price: item.price,
+          quantity: Math.max(1, Math.min(qty, item.maxStock)),
+        });
+        setItems((cur) => addToCart(cur, item, qty, false));
+      },
       setQty: (id, qty) =>
         setItems((cur) =>
           cur.map((i) => (i.variantId === id ? { ...i, quantity: Math.max(1, Math.min(qty, i.maxStock)) } : i)),

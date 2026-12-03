@@ -1,4 +1,4 @@
-﻿import { createFileRoute } from '@tanstack/react-router';
+import { createFileRoute } from '@tanstack/react-router';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { toast } from 'sonner';
@@ -12,6 +12,7 @@ import { Label } from '@/components/ui/label';
 import { Tabs, TabsList, TabsTrigger, TabsContent } from '@/components/ui/tabs';
 import { formatIDR, errorMessage } from '@/lib/format';
 import { DatabaseSecurityTab } from '@/components/admin/DatabaseSecurityTab';
+import { AnalyticsTab } from '@/components/admin/AnalyticsTab';
 
 export const Route = createFileRoute('/_authenticated/admin')({
   head: () => ({
@@ -118,6 +119,7 @@ function Admin() {
           <TabsTrigger value="moderation" className="shrink-0">User Moderation</TabsTrigger>
           <TabsTrigger value="transactions" className="shrink-0">Transactions</TabsTrigger>
           <TabsTrigger value="settings" className="shrink-0">Settings</TabsTrigger>
+          <TabsTrigger value="analytics" className="shrink-0">Analitik &amp; KPI</TabsTrigger>
           <TabsTrigger value="database-security" className="shrink-0">Database &amp; Keamanan</TabsTrigger>
         </TabsList>
 
@@ -255,6 +257,10 @@ function Admin() {
             <Input id="rate" name="rate" type="number" min="0" max="50" step="0.01" required defaultValue={data.settings?.commission_rate ?? 5} />
             <Button disabled={busy}>Save commission rate</Button>
           </form>
+        </TabsContent>
+
+        <TabsContent value="analytics">
+          <AnalyticsTab orders={data.orders} profiles={data.profiles} />
         </TabsContent>
 
         <TabsContent value="database-security">

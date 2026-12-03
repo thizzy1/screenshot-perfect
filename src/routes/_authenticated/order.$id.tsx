@@ -12,7 +12,8 @@ import { ProductImage } from '@/components/store/ProductImage';
 import { sizeLabel } from '@/lib/sizing';
 import { StatusBadge } from '@/components/store/StatusBadge';
 import { Button } from '@/components/ui/button';
-import { useState } from 'react';
+import { trackPurchase } from '@/lib/analytics';
+import { useEffect, useRef, useState } from 'react';
 
 export const Route = createFileRoute('/_authenticated/order/$id')({
     head: () => ({
@@ -34,6 +35,7 @@ function OrderPage() {
     const pay = useServerFn(payOrder);
     const { hasRole } = useAuth();
     const [busy, setBusy] = useState(false);
+    const trackedPurchaseRef = useRef(false);
     const { data: orders, isPending, error } = useQuery({
         queryKey: ['checkout', id],
         queryFn: async () => {
@@ -46,6 +48,29 @@ function OrderPage() {
             return data;
         },
     });
+
+    useEffect(() => {
+        if (trackedPurchaseRef.current || !orders?.length) return;
+        const activeOrders = orders.filter((order) => order.status !== 'cancelled');
+        const firstOrder = activeOrders[0];
+        if (!firstOrder) return;
+
+        trackedPurchaseRef.current = true;
+        const storageKey = `seaport-ga-purchase-${id}`;
+        try {
+            if (window.sessionStorage.getItem(storageKey)) return;
+            window.sessionStorage.setItem(storageKey, '1');
+        } catch {
+            /* ignore storage failure */
+        }
+
+        const total = activeOrders.reduce((sum, order) => sum + (Number(order.total) || 0), 0);
+        trackPurchase({
+            id: firstOrder.checkout_id || firstOrder.id,
+            total,
+            paymentMethod: firstOrder.payment_method,
+        });
+    }, [orders, id]);
 
     async function action(cancel = false) {
         setBusy(true);

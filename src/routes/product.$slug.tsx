@@ -21,6 +21,7 @@ import { extractProductImageSource, productImageBlendClass, productImageFrameCla
 import { isAccessoriesCategory, isOthersCategory, type SizeGroup, sizeModeForCategory, sizeOptionsForMode, oneSizeValue, kidsShoeSizes } from '@/lib/sizing';
 import { useI18n } from '@/lib/i18n';
 import { getCategoryLabel } from '@/lib/categories';
+import { trackViewItem } from '@/lib/analytics';
 
 export const Route = createFileRoute("/product/$slug")({
   head: ({ params }) => {
@@ -73,6 +74,11 @@ function ProductPage() {
     if (categorySlug === 'apparel') setGroup('apparel');
     else if (['badminton', 'cycling'].includes(categorySlug)) setGroup('adult');
   }, [p?.category?.slug, p?.specs]);
+
+  useEffect(() => {
+    if (!p) return;
+    trackViewItem({ id: p.id, name: p.name, price: p.price });
+  }, [p?.id]);
 
   if (isLoading) return <div className="mx-auto grid max-w-[1400px] gap-10 px-4 py-10 md:grid-cols-2"><Skeleton className="aspect-square rounded-3xl" /><div className="space-y-4"><Skeleton className="h-12 w-3/4" /><Skeleton className="h-6 w-32" /><Skeleton className="h-32" /></div></div>;
   if (!p) return (
